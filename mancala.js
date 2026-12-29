@@ -33,6 +33,7 @@ const NEXT = ([row, col]) => {
 const sumr = (acc, i) => acc + i;
 
 const game = (state, players) => {
+  let failures = 0;
   const log = [];
   const rotateBoard = () => {
     const t = state[0];
@@ -97,7 +98,14 @@ const game = (state, players) => {
     const field = players[1].think(state);
     if (illegalMove(field)) {
       players[1]?.punish();
+      failures += 1;
+      if (failures > 100) {
+        // too many illegal moves, end the game
+        process.stdout.write('x')
+        throw Error("fail");
+      }
     } else {
+      failures = 0;
       move(field);
     }
     state[4] += 1;
@@ -158,6 +166,13 @@ function compare(playerA, playerB) {
     if (e.message === "win") {
       return {
         winner: game1.getCurrentPlayer(),
+        moves: game1.log,
+        turns: game1.state[4],
+      };
+    }
+    if (e.message === "fail") {
+      return {
+        winner: null,
         moves: game1.log,
         turns: game1.state[4],
       };

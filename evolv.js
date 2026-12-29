@@ -1,8 +1,8 @@
-const { sampleState, compare, play } = require("./mancala");
+const { sampleState, compare } = require("./mancala");
 
 const inputSize = sampleState.flat().length;
 
-const nnTools = require("./nn")({ inputSize });
+const nnTools = require("./nn")({ inputSize, neuronCount: 500 });
 const mkPlayer = (nn, name) => {
   let faults = 0;
   return {
@@ -22,7 +22,7 @@ const gradeGeneration = (population = []) => {
       a = mkPlayer(a, "A");
       b = mkPlayer(b, "B");
       const { winner, turns } = compare(a, b);
-      // console.log(winner?.name, turns);
+      process.stdout.write(`[${winner?.name || "?"}:${turns}/${Math.min(a.getFaults(), b.getFaults())}]`);
       if (winner === a) return 1;
       if (winner === b) return -1;
       return a.getFaults() - b.getFaults();
@@ -40,7 +40,8 @@ const pairsFromArray = (arr) => {
 
 const mutate = (flat) => {
   const mutateIndex = Math.floor(Math.random() * flat.length);
-  flat[mutateIndex] = Math.random() * 2 - 1;
+  // drift by a bit but stay within [-1,1]
+  flat[mutateIndex] = Math.max(-1, Math.min(1, flat[mutateIndex] + (Math.random() - 0.5) * 0.2));
   return flat;
 };
 const crossover = (a, b) => {
@@ -67,22 +68,22 @@ const randomizeOrder = (arr) => {
   return arr;
 };
 
-const evolve = (maxGeneratoins) => {
-  currentGeneration = Array(100)
-    .fill()
-    .map(() => nnTools.randomNN(inputSize));
+exports.mkPlayer = mkPlayer
+
+exports.seed = currentGeneration = Array(100)
+  .fill()
+  .map(() => nnTools.randomNN());
+exports.evolve = (currentGeneration, maxGeneratoins) => {
+
 
   for (let i = 0; i < maxGeneratoins; i++) {
+    console.log(`\n Generation ${i}`);
     gradeGeneration(currentGeneration);
     const topHalf = currentGeneration.slice(0, currentGeneration.length / 2);
     currentGeneration = sexyEvent(topHalf);
     currentGeneration = randomizeOrder(currentGeneration);
   }
 
-  play(
-    mkPlayer(currentGeneration[0], "A"),
-    mkPlayer(currentGeneration[1], "B")
-  );
+  return currentGeneration;
 };
 
-evolve(100);
