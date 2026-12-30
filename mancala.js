@@ -11,8 +11,8 @@ const getInitialState = () => [
   [4, 4, 4, 4, 4, 4], // their
   [4, 4, 4, 4, 4, 4], // mine
   [0, 0], // scores their,mine
-  [-1, -1, -1, -1], // position on my board side
-  0,
+  [-1, -1, -1, -1], // rev 4 moves, -1 denotes undefined, position on my board side
+  0, // turn counter
 ];
 
 const NEXT = ([row, col]) => {
@@ -28,6 +28,12 @@ const NEXT = ([row, col]) => {
   }
   return [row, col];
 };
+
+const isMoveValid = (state, field) =>
+  Number.isInteger(field) &&
+  field >= 0 &&
+  field < state[1].length &&
+  state[1][field] > 0;
 
 //tools
 const sumr = (acc, i) => acc + i;
@@ -79,7 +85,7 @@ const game = (state, players) => {
     }
   }
 
-  const illegalMove = (field) => field < 0 || field > 5 || !state[1][field];
+  const illegalMove = (field) => !isMoveValid(state, field);
 
   const move = (field) => {
     rememberMove(field);
@@ -93,15 +99,11 @@ const game = (state, players) => {
 
   const getCurrentPlayer = () => players[1];
 
-  const turn = () => {
-    rotateBoard();
-    const field = players[1].think(state);
+  const takeTurn = (field) => {
     if (illegalMove(field)) {
-      players[1]?.punish();
       failures += 1;
-      if (failures > 100) {
-        // too many illegal moves, end the game
-        process.stdout.write('x')
+      if (failures > 10) {
+        // too many illegal moves in a row, end the game
         throw Error("fail");
       }
     } else {
@@ -111,10 +113,20 @@ const game = (state, players) => {
     state[4] += 1;
   };
 
+  const turn = () => {
+    rotateBoard();
+    takeTurn(players[1].think(state));
+  };
+
   const print = () => {
-    console.log(`________________________________________ ${state[4]}
- ${players[0].name}${state[2][0]}\t${state[0].join("\t")}
- ${players[1].name}${state[2][1]}\t${state[1].join("\t")}
+    const currentMove = state[3][state[3].length - 1];
+    const previousMove = state[3][state[3].length - 2];
+    const formatPit = (row, value, field) =>
+      `${value}${field === (row === 1 ? currentMove : 5 - previousMove) ? "<" : ""}`;
+
+    console.log(`__________________________________________________ ${state[4]}  ${JSON.stringify(state[3])}
+ ${players[0].name}${state[2][0]}\t${state[0].map((value, field) => formatPit(0, value, field)).join("\t")}
+ ${players[1].name}${state[2][1]}\t${state[1].map((value, field) => formatPit(1, value, field)).join("\t")}
   `);
   };
 
@@ -138,11 +150,10 @@ function play(playerA, playerB) {
   try {
     while (true) {
       game1.turn();
-      game1.turn();
       game1.print();
     }
   } catch (e) {
-    console.log("WIN");
+    console.log(e.message);
     game1.print();
   }
 }
@@ -184,6 +195,7 @@ function compare(playerA, playerB) {
 module.exports = {
   play,
   compare,
+  isMoveValid,
   getGame: () => {
     const state = getInitialState();
     return game(state, [playerA("A"), playerB("B")]);

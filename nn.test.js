@@ -4,7 +4,7 @@ const assert = require("node:assert");
 const nnTools = require("./nn");
 
 test("folds", (t) => {
-  const tools = nnTools({ inputSize: 3 });
+  const tools = nnTools({ inputSize: 3, layerSizeMax: 3 });
 
   assert.deepEqual(
     [[1, 2, 3], [4, 5, 6], [7, 8, 9], [0]],
@@ -13,7 +13,7 @@ test("folds", (t) => {
 });
 
 test("flattens", (t) => {
-  const tools = nnTools({ inputSize: 3 });
+  const tools = nnTools({ inputSize: 3, layerSizeMax: 3 });
 
   assert.deepEqual(
     [1, 2, 3, 4, 5, 6, 7, 8, 9, 0],

@@ -40,8 +40,7 @@ module.exports = function nnTools({ inputSize, layerSizeMax = 0, neuronCount = 1
       lastSix.push(thinkingSpace[(lastPos - i + thinkingSpace.length) % thinkingSpace.length]);
     }
 
-    // return the index of the highest value of the six last values
-    return lastSix.indexOf(Math.max(...lastSix));
+    return lastSix;
   };
 
   const flatteNN = (nn) => nn.flat();
