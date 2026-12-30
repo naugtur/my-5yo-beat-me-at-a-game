@@ -13,8 +13,33 @@ module.exports = function nnTools({ inputSize, layerSizeMax = 0, neuronCount = 1
   // why should I hardcode any layers, let the net figure out its own architecture
   // so each neuron is using whatever N inputs or intermediate neurons defined before it, therefore the net is simply an array of any length of arrays of N weights
   // N has to be equal to input size so that it all makes sense :D
-  const randomNN = () =>
-    arr(neuronCount).map(() => arr(layerSizeMax).map(() => Math.random()));
+  const randomNN = () => {
+    const nn = arr(neuronCount).map(() =>
+      arr(layerSizeMax).map(() => Math.random())
+    );
+
+    if (Math.random() < 0.5) {
+      const emptyNeuronCount = Math.floor(
+        Math.random() * (nn.length - inputSize + 1)
+      );
+      const available = Array.from(
+        { length: nn.length - inputSize },
+        (_, index) => index
+      );
+      for (let i = 0; i < available.length; i++) {
+        const swapIndex = Math.floor(Math.random() * available.length);
+        [available[i], available[swapIndex]] = [
+          available[swapIndex],
+          available[i],
+        ];
+      }
+      for (let i = 0; i < emptyNeuronCount; i++) {
+        nn[available[i]] = [];
+      }
+    }
+
+    return nn;
+  };
 
   const think = (input, nn) => {
     // for a good measure
@@ -43,21 +68,8 @@ module.exports = function nnTools({ inputSize, layerSizeMax = 0, neuronCount = 1
     return lastSix;
   };
 
-  const flatteNN = (nn) => nn.flat();
-  const foldNN = (flat) => {
-    const nn = [];
-    let start = 0;
-    while (start < flat.length) {
-      nn.push(flat.slice(start, start + layerSizeMax));
-      start += layerSizeMax;
-    }
-    return nn
-  };
-
   return {
     randomNN,
-    flatteNN,
-    foldNN,
     think,
   };
 };

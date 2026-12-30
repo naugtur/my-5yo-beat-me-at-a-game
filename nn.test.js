@@ -3,28 +3,28 @@ const assert = require("node:assert");
 
 const nnTools = require("./nn");
 
-test("folds", (t) => {
-  const tools = nnTools({ inputSize: 3, layerSizeMax: 3 });
+test("creates the requested neuron slots and layer width", () => {
+  const tools = nnTools({
+    inputSize: 3,
+    layerSizeMax: 6,
+    neuronCount: 10,
+  });
+  const net = tools.randomNN();
 
-  assert.deepEqual(
-    [[1, 2, 3], [4, 5, 6], [7, 8, 9], [0]],
-    tools.foldNN([1, 2, 3, 4, 5, 6, 7, 8, 9, 0])
-  );
+  assert.equal(net.length, 12);
+  assert(net.every((weights) => weights.length === 0 || weights.length === 6));
+  assert(net.filter((weights) => weights.length > 0).length >= 3);
 });
 
-test("flattens", (t) => {
-  const tools = nnTools({ inputSize: 3, layerSizeMax: 3 });
+test("returns six move scores", () => {
+  const tools = nnTools({
+    inputSize: 3,
+    layerSizeMax: 6,
+    neuronCount: 12,
+  });
 
-  assert.deepEqual(
-    [1, 2, 3, 4, 5, 6, 7, 8, 9, 0],
+  const scores = tools.think([1, 2, 3], tools.randomNN());
 
-    tools.flatteNN([[1, 2, 3], [4, 5, 6], [7, 8, 9], [0]])
-  );
-});
-
-test("alltogethernow", (t) => {
-  const tools = nnTools({ inputSize: 3 });
-  const net = tools.randomNN(15);
-
-  assert.deepEqual(net, tools.foldNN(tools.flatteNN(net)));
+  assert.equal(scores.length, 6);
+  assert(scores.every((score) => score >= -1 && score <= 1));
 });
